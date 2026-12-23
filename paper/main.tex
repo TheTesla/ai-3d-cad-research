@@ -1,0 +1,103 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{newtxtext,newtxmath}\usepackage[margin=2.1cm]{geometry}\usepackage{graphicx,booktabs,siunitx,xcolor,caption,enumitem,titlesec,array,microtype}\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}\titleformat{\section}{\large\bfseries}{}{0pt}{}\titleformat{\subsection}{\bfseries}{}{0pt}{}\setlist{nosep}\renewcommand{\figurename}{Fig.}
+\newif\iffull \ifdefined\FULLVERSION\fulltrue\def\V{full}\else\fullfalse\def\V{pre}\fi
+\input{\V/numbers.tex}
+\iffull\def\NC{3}\def\TH{Simple & Demanding & Assemblies}\else\def\NC{2}\def\TH{Simple & Demanding}\fi
+\title{\vspace{-1cm}\bfseries The geometry representation decides where\\ AI-written CAD fails\iffull\else\\[4pt]\large\color{red!70!black} Preliminary version: one repetition, assemblies still running\fi}
+\author{Author line to be completed by the commissioning author}\date{23 December 2026}
+\begin{document}\maketitle
+\begin{abstract}\noindent
+Language models can now write programs that build three-dimensional parts, which could lower the barrier to designing open scientific and other open source hardware. Which computer-aided design (CAD) tool such a model should write for is usually decided by habit. Here we compare six openly available tools, CadQuery, build123d, FreeCAD, SolidCraft, OpenSCAD and the implicit modeller xyzcadrs, on \iffull 30 \else 27 \fi exactly specified designs, from a flange to a gyroid heat exchanger\iffull{} and complete gearboxes\fi, written by three models of one family (\Nall{} programs). Every result is compared with an analytic description of the target, and then one parameter is changed to test whether the design rebuilds correctly. All tools solved all parts made of ordinary features. Failures were concentrated in few shapes: \FailSix{} of \FailAll{} failed single-part programs concern triply periodic surfaces, helical ridges and a twisted vase. There the boundary-representation tools often returned a wrong solid without any error: \SilentV{} of \SilentN{} wrong solids from the three OpenCASCADE-based tools passed the kernel's own validity check. The implicit tool rebuilt \Xybaserobust\,\% of simple and \Xyhardrobust\,\% of demanding parts, but it delivers only a mesh. We conclude that the choice should follow the geometry and the required exchange format, and that an independent geometric check matters more than the choice of tool.
+\end{abstract}
+
+\section{Introduction}
+Open hardware depends on designs that others can study, change and make. For scientific instruments the savings are large: a review found average savings of 87\,\% compared with proprietary equipment\cite{pearce}. But a design is only reusable if its editable source is shared, not just a mesh\cite{cadweshare,machado}. Programs are a natural form for such sources. They are readable, can be versioned, and can be written by language models.
+
+Benchmarks of model-written CAD have multiplied. They report that runnable code is no longer the bottleneck, but precise geometry is\cite{p3d}; that invalid results rise from 4--20\,\% for basic to 35--89\,\% for advanced shapes\cite{text2cad}; and that agents still fail on complete engineering workflows\cite{cadagent,parametric}. Most fix one tool, commonly CadQuery\cite{benchcad,cadcoder,texttocq}, and vary the model. The practical question of a maker or a laboratory is the opposite one: given the models available, which tool should they write for, and for what kind of object?
+
+We address this with a controlled comparison in which the task, the prompt structure, the repair rule and the grader are the same for all tools. The tools represent geometry in three ways. CadQuery, build123d and FreeCAD use the OpenCASCADE boundary-representation (B-rep) kernel; SolidCraft uses its own B-rep kernel; OpenSCAD combines polygon meshes; xyzcadrs, with the distance functions of fuzzyometry, evaluates a function that says for each point whether it lies inside the part.
+
+\begin{figure}[t]\centering\includegraphics[width=.47\textwidth]{../gallery/references_hard.png}\hfill\iffull\includegraphics[width=.5\textwidth]{../gallery/references_assemblies.png}\fi
+\caption{\textbf{Demanding designs.} Reference shapes of the nine demanding parts, drawn from their analytic description (steps on thin edges come from the drawing grid only)\iffull; right, exploded view of the three assemblies: helical gearbox, planetary stage and cycloidal drive\fi.}\label{refs}\end{figure}
+
+\section{Results}
+\subsection{Ordinary parts no longer separate the tools}
+In the simple set of 18 parts from six areas (machines, tools, furniture, toys, art, vehicles), all six tools solved every one of the eleven parts built from ordinary features such as plates, holes, ribs and fillets, with all three models (Figs.~\ref{rates}a and \ref{tasks}). Differences appear only among the seven shapes defined by a function (marked * in Fig.~\ref{tasks}): the tools solved between \Scfuncsolved\,\% (SolidCraft) and \Xyfuncsolved\,\% (xyzcadrs), with OpenSCAD at \Osfuncsolved\,\%, CadQuery at \Cqfuncsolved\,\%, FreeCAD at \Fcfuncsolved\,\% and build123d at \Bdfuncsolved\,\%.
+
+\subsection{Demanding parts fail by geometry, not by complexity}
+Parts that look complex are not necessarily hard. The robot arm in a prescribed pose, the 3D printer, the tool changer with its kinematic coupling, the hot end and the shrouded turbine with 18 twisted blades were built correctly by every tool and model in the first repetition. Two parts caused most failures (Figs.~\ref{tasks} and \ref{montage}). The gyroid heat exchanger needs a triply periodic minimal surface; B-rep tools must assemble it from thousands of facets or patches and ran into time limits or imprecise surfaces. The three-zone extrusion screw needs a helical flight fused to a conical core. Overall, edit-robust rates on demanding parts were \Cqhardrobust\,\% for CadQuery, \Bdhardrobust\,\% for build123d, \Fchardrobust\,\% for FreeCAD, \Schardrobust\,\% for SolidCraft, \Oshardrobust\,\% for OpenSCAD and \Xyhardrobust\,\% for xyzcadrs (Table~\ref{tools}).
+
+With so few difficult tasks, the ranking itself is uncertain. No pairwise difference between tools over all tasks was significant after correction for multiple comparisons (smallest adjusted $P=\MinHolm$, sign-flip test over tasks). The pattern by geometry is more informative than the average.
+
+\subsection{Wrong solids that report themselves as valid}
+The screw also shows how failures happen. The programs of the largest model describe the flight correctly, and each partial body is valid. In CadQuery the union of core, flight and shank then had exactly the volume of core and shank alone (\SI{100481}{mm^3}): the flight of \SI{20584}{mm^3} had vanished. In build123d the intersection of the flight with its enveloping cylinder returned the whole cylinder (Fig.~\ref{montage}, second row). No error was raised. Of \SilentN{} wrong single parts that the three OpenCASCADE-based tools returned, \SilentV{} passed the kernel's validity check. An agent that relies on ``the program ran and the solid is valid'' would have accepted them.
+
+\iffull
+\subsection{Assemblies}
+\input{asm.tex}
+\fi
+
+\subsection{Model size matters less than expected}
+On demanding parts the edit-robust rate was \haikuhardrobust\,\% for the smallest, \sonnethardrobust\,\% for the middle and \opushardrobust\,\% for the largest model. The largest model failed on the screw in all three OpenCASCADE-based tools, where the smallest succeeded with a simpler construction in one of them. All \Ncalls{} model calls together cost about \Cost~US dollars at list price.\iffull\input{local.tex}\fi
+
+\begin{figure}[t]\centering\includegraphics[width=\textwidth]{\V/fig_rates.pdf}\caption{\textbf{Success by tool.} Share of programs that match the target (blue) and still match after one parameter is changed (orange); mean over models and repetitions, lines are 95\,\% bootstrap intervals over tasks. An interval of zero width at 100\,\% only means that no failure was observed. The last panel shows edit-robust rates by model.}\label{rates}\end{figure}
+\begin{figure}[t]\centering\includegraphics[width=.62\textwidth]{\V/fig_tasks.pdf}\caption{\textbf{Success by task.} Edit-robust programs / programs run. An asterisk marks shapes defined by a function, as fixed before the experiment.}\label{tasks}\end{figure}
+\begin{figure}[t]\centering\includegraphics[width=.95\textwidth]{fig_montage.png}\caption{\textbf{What failure looks like.} Results of the largest model, first repetition. Grey, target; blue, solved; orange, wrong shape; empty, no solid. IoU, intersection over union with the target.}\label{montage}\end{figure}
+
+\begin{table}[t]\centering\small\caption{\textbf{Tools compared.} Edit-robust programs in \% (95\,\% interval), number of programs without a solid, with a wrong solid, and solved but broken by the edit; median output tokens and run time.}\label{tools}
+\begin{tabular}{l*{\NC}{c}rrrrr}\toprule Tool & \TH & No solid & Wrong & Edit breaks & Tokens & Time (s)\\\midrule
+\csname @@input\endcsname \V/table_tools.tex \bottomrule\end{tabular}\end{table}
+
+\section{Which tool for which purpose}
+Table~\ref{guide} combines our measurements with the properties of the tools. It is a judgement, not a measurement: our tasks do not test drawings, tolerances, simulation or collaboration.
+
+\begin{table}[h!]\centering\small\caption{\textbf{Recommendations.} (m) measured here; (p) property of the tool.}\label{guide}
+\begin{tabular}{p{3.6cm}p{4.3cm}p{8cm}}\toprule Purpose & First choice & Reason\\\midrule
+Machine parts for milling or exchange with other CAD & CadQuery, build123d; FreeCAD if people continue by hand & All ordinary parts solved (m); STEP export with exact faces (p); FreeCAD adds a graphical, fully open environment (p)\\
+Tools, jigs, furniture, toys & Any; OpenSCAD for the lowest hurdle & No measurable difference (m); OpenSCAD programs are short and rarely needed repair (m), but give no STEP (p)\\
+Threads, screws, helical ridges & SolidCraft, OpenSCAD, xyzcadrs for screws; OpenSCAD, xyzcadrs for bolts & Unreliable fusion in OpenCASCADE (m); SolidCraft solved the screw but no bolt in the simple set (m)\\
+Lattices, minimal surfaces, heat exchangers, art & xyzcadrs & Only tool that solved all of these (m); mesh output only (p)\\
+Blades, impellers, wings & Any tool with exact edges & Nearly all solved (m); implicit tools need a fine grid at thin edges (m)\\
+Printed parts for open science & OpenSCAD or xyzcadrs for the shape; a B-rep tool if others must machine or modify it & A mesh is enough for printing but a poor source for reuse\cite{machado,cadweshare}\\\bottomrule\end{tabular}\end{table}
+
+\paragraph{Models.} We tested only models of one provider. Published results place other large commercial models at a similar or higher level: on CADAgentBench the best overall score was 75.0\,\% for Gemini 4 Argon, 73.0\,\% for GPT-6.1 Sol and 63.0\,\% for Opus 5.5\cite{cadagent}. Models with open weights, which matter most for reproducible science, were clearly behind there: DeepSeek V4.1 Flash 34.0\,\%, Qwen3.8-27B 13.5\,\%, GLM-5.3-Flash 11.0\,\%\cite{cadagent}. Small models trained specially for CadQuery do not close the gap\cite{p3d}, although fully local workflows are being built\cite{cadmageddon}.
+
+\paragraph{Ecosystem and licences.} FreeCAD (LGPL), OpenSCAD (GPL), CadQuery and build123d (Apache-2.0) have established communities. SolidCraft (MIT or Apache-2.0) is only months old and changes quickly; three wrong parameter names in our own first notes for it show how little models and authors can rely on memory there. xyzcadrs is licensed under AGPL-3.0, has few users, and fuzzyometry had no licence file when we checked, which should be fixed before others build on it. For open hardware the definition requires that the editable source is published\cite{oshwa}; a generated program meets this better than a generated mesh. Projects should also state the use of AI, as FreeCAD's policy now asks of its contributors\cite{freecadai}.
+
+\section{Discussion}
+The results suggest a simple rule: a model should write in a representation in which the difficult feature is easy to state. A gyroid is one line as an inequality and thousands of faces as a boundary. A plate with holes is short in all of them. This agrees with the idea that languages for model-written CAD should take over what models do badly\cite{aidl}.
+
+The rule has a price. The implicit tool samples space on a grid. At our standard grid, 1/220 of the part size, it clipped up to \SI{2.3}{mm} from the thin blade edges of a \SI{266}{mm} wind rotor, the least exact dimensions of all tools on that part; at a grid four times finer the error fell to \SI{0.1}{mm}, with 17 times as many triangles. It also gives no faces to dimension or to machine. A bridge from such models to B-rep would combine both strengths.
+
+\paragraph{Limitations.} (1)~The tasks were specified by exact dimensions, coordinates and often by inequalities. \emph{This wording favours the implicit tool}, whose programs are inequalities; sketches, drawings or vague wishes may give another order. (2)~The results rest on few hard tasks and few repetitions. (3)~The demanding parts\iffull{} and assemblies were\else{} were\fi{} added after the first results had been seen; their analysis is exploratory. (4)~Models of one family were tested, at one effort setting and with one page of notes per tool. Agents with tools, search and visual feedback may do better. (5)~Shape is not function: strength, tolerances, flow and printability were not tested. (6)~We found and corrected several errors in our own notes, sandbox and grader during the study; one of them had wrongly failed almost every tool except xyzcadrs on the wind rotor. All corrections are listed in the protocol, and all programs were graded again.
+
+\section{Methods}
+\textbf{Tasks.} Each task consists of named constants, a text specification, and a function that states for any point whether it belongs to the part. This function serves as ground truth and does not depend on any CAD kernel. The simple set has 18 parts, the demanding set nine\iffull, and the assembly set three machines with 17 parts in total\fi.
+\textbf{Generation.} Claude Haiku 5.5, Sonnet 5.6 and Opus 5.6 received the same rules, one page of notes on the tool of similar length, and the specification. They had no tools and saw no images. If no solid was produced, the model received the log and could repair its program up to twice; it was never told its grade. All notes were checked by running every statement.
+\textbf{Execution.} Programs ran in a sandbox without network access, with a limit of 120~s processor time (300~s for demanding parts\iffull, 600~s for assemblies\fi). Versions: CadQuery 2.8.0, build123d 0.15.0, FreeCAD 1.1.4, SolidCraft 0.70.0, OpenSCAD 2026.12.22, xyzcadrs 0.4.1, fuzzyometry 0.0.11.
+\textbf{Grading.} The exported mesh is compared with the reference at $2^{16}$ quasi-random points and at $2^{12}$ points in each of several boxes around critical features. A part is solved if the intersection over union is at least 0.97, no feature box disagrees by more than 5\,\%, and the bounding box is within 1.5\,\% of the largest dimension. If the mesh fails, a mesh made from the STEP file is graded too, because the direct export of a correct solid can be inaccurate. Then the grader changes one constant in the program text; a program is edit-robust if the rebuilt part matches the changed reference.
+\iffull In assemblies every part is graded in this way, and all pairs of parts are tested for interference (at most 0.5\,\% of the smaller part). \fi
+\textbf{Controls.} The reference passes its own test in normal and changed form, and the unchanged reference fails the test of the changed one.
+\textbf{Statistics.} Values are means over models and repetitions within a task, then over tasks. Intervals are bootstrap intervals over tasks; pairwise tests are sign-flip tests with Holm correction. Two hypotheses were fixed beforehand for the simple set: xyzcadrs has the highest rate on function-defined shapes (observed, but not significant), and tools differ little on feature-based shapes (observed).
+
+\section*{Data and code availability} Tasks, prompts, programs, grades, protocol and images: \url{https://github.com/TheTesla/ai-3d-cad-research}.
+\section*{Competing interests} The commissioning author develops xyzcad, xyzcadrs and fuzzyometry, one of the compared tool chains. The experiments, analysis and text were produced by an AI system, Claude Opus 5.6 from Anthropic, which is also one of the tested models. Independent replication is therefore desirable. The human author has to check this text and takes responsibility for it.
+
+\begin{thebibliography}{99}\small
+\bibitem{pearce} Pearce, J. M. Economic savings for scientific free and open source technology: a review. \emph{HardwareX} \textbf{8}, e00139 (2020).
+\bibitem{cadweshare} Diederich, B. et al. CAD we share? Publishing reproducible microscope hardware. \emph{Nat. Methods} \textbf{19}, 1026--1030 (2022).
+\bibitem{machado} Machado, F., Malpica, N. \& Borromeo, S. Parametric CAD modeling for open source scientific hardware: comparing OpenSCAD and FreeCAD Python scripts. \emph{PLoS ONE} \textbf{14}, e0225795 (2019).
+\bibitem{p3d} Yang, Y. et al. P3D-Bench: benchmarking MLLMs for parametric 3D generation and structural reasoning. arXiv:2606.11152 (2026).
+\bibitem{text2cad} Wang, L. et al. Text2CAD-Bench: a benchmark for LLM-based text-to-parametric CAD generation. arXiv:2605.18430 (2026).
+\bibitem{cadagent} Liu, J. et al. CADAgentBench: benchmarking LLM agents on end-to-end mechanical engineering workflows. arXiv:2612.06015 (2026).
+\bibitem{parametric} Chen, M. et al. Parametric CAD Bench v3: evaluating agentic parametric CAD authoring from text and engineering drawings. arXiv:2611.02659 (2026).
+\bibitem{benchcad} Zhang, H. et al. BenchCAD: a comprehensive, industry-standard benchmark for programmatic CAD. arXiv:2605.10865 (2026).
+\bibitem{cadcoder} Guan, Y. et al. CAD-Coder: text-to-CAD generation with chain-of-thought and geometric reward. arXiv:2505.19713 (2025).
+\bibitem{texttocq} Xie, H. \& Ju, F. Text-to-CadQuery: automating CAD model generation from text with scalable large language models. arXiv:2505.06507 (2025).
+\bibitem{cadmageddon} Pavlov, O. et al. CADMAGEDDON: high-fidelity CAD reconstruction with local inference. arXiv:2611.22563 (2026).
+\bibitem{oshwa} Open Source Hardware Association. Open source hardware definition. \url{https://oshwa.org/definition/}.
+\bibitem{freecadai} FreeCAD project. AI policy update. \url{https://blog.freecad.org/2026/06/29/ai-policy-update/} (2026).
+\bibitem{aidl} Jones, B. T. et al. A solver-aided hierarchical language for LLM-driven CAD design. arXiv:2502.09819 (2025).
+\end{thebibliography}
+\end{document}
