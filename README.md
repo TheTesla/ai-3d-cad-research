@@ -28,4 +28,6 @@ A small local model (Qwen2.5-Coder 3B, 36 further programs, one attempt each) so
 
 Set `CADBENCH_SP` to a working directory that contains the tools before running `bench/gen.py`.
 
-**Disclosure.** Experiment, analysis and text were produced by an AI system (Claude Opus 5.6), which is also one of the tested models. The commissioning author develops xyzcad, xyzcadrs and fuzzyometry. No licence has been chosen yet.
+**Disclosure.** Experiment, analysis and text were produced by an AI system (Claude Opus 5.6), which is also one of the tested models. The person who commissioned the study develops xyzcad, xyzcadrs and fuzzyometry.
+
+**Licence.** Code and generated programs (`bench/`): MIT, see `LICENSE`. Paper, figures and images (`paper/`, `gallery/`): CC BY 4.0, see `LICENSE-CC-BY-4.0.txt`.
