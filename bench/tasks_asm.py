@@ -73,18 +73,18 @@ def _(P, X):
     s |= (z >= W + 7) & (z <= W + 10) & _O(P, x, y, -P["WALL"] - .2) & ~_O(P, x, y, -P["WALL"] - 3.2); return s & ~_ears(P, x, y, 2.75) & ~(_bores(P, x, y) & (z >= W + 9.99))
 
 # ---------------------------------------------------------------- planetary gearbox
-asm("planetary", dict(M=1.5, ZS=18, ZP=15, N_PL=3, ALPHA=20, WIDTH=12, BL=0.15, RIM=6), ("ZS", 24),
-    """Planetary gear stage: separate parts, all in their assembled meshing position, spur gears, all axes parallel to Z. Sun ZS teeth, N_PL=3 planets with ZP teeth (ZP is odd), ring gear with ZR=ZS+2*ZP internal teeth. For a gear with Z teeth: pitch radius r=M*Z/2,
-    base radius rb=r*cos(ALPHA) (ALPHA in degrees). inv(u)=tan(u)-u, u in radians. External teeth (sun, planets): tip radius r+M, root radius r-1.25*M, half angle of a tooth at radius q: pi/(2*Z) - BL/(2*r) + inv(ALPHA) - inv(acos(rb/q)), for q<rb the value at rb;
-    everything inside the root radius is solid. Internal teeth (ring): the tooth SPACES have the half angle pi/(2*ZR) + BL/(2*r) + inv(ALPHA) - inv(acos(rb/q)) at radius q, reach from the ring's inner radius r-M out to r+1.25*M; the ring is solid between the spaces.
+asm("planetary", dict(MOD=1.5, ZS=18, ZP=15, N_PL=3, ALPHA=20, WIDTH=12, BL=0.15, RIM=6), ("ZS", 24),
+    """Planetary gear stage: separate parts, all in their assembled meshing position, spur gears, all axes parallel to Z. Sun ZS teeth, N_PL=3 planets with ZP teeth (ZP is odd), ring gear with ZR=ZS+2*ZP internal teeth. For a gear with Z teeth: pitch radius r=MOD*Z/2,
+    base radius rb=r*cos(ALPHA) (ALPHA in degrees). inv(u)=tan(u)-u, u in radians. External teeth (sun, planets): tip radius r+MOD, root radius r-1.25*MOD, half angle of a tooth at radius q: pi/(2*Z) - BL/(2*r) + inv(ALPHA) - inv(acos(rb/q)), for q<rb the value at rb;
+    everything inside the root radius is solid. Internal teeth (ring): the tooth SPACES have the half angle pi/(2*ZR) + BL/(2*r) + inv(ALPHA) - inv(acos(rb/q)) at radius q, reach from the ring's inner radius r-MOD out to r+1.25*MOD; the ring is solid between the spaces.
     Position: the sun is centred on the Z axis and has a tooth centred on the +X direction. Planet i (i=0,1,2) has its axis at angle p=2*pi*i/3 at distance r_sun+r_planet. Each planet is rotated so that it meshes with the sun: seen from the planet axis, a tooth space of the planet is centred
     exactly opposite a sun tooth on the line of centres (for general positions the planet's tooth centre lines are at p*(1+ZS/ZP) + pi + pi/ZP + 2*pi*k/ZP). The ring is rotated so that it meshes with the planets (find its phase: where a planet tooth points radially outward on the line of centres, the ring has a tooth space). All gears fill 0<=z<=WIDTH.
     Part "sun": sun gear with a shaft of diameter 14 from z=-20 to z=WIDTH, and a hexagonal blind hole (across flats 6, two flats perpendicular to X) from z=-20 to z=-8.
     Parts "planet0", "planet1", "planet2": planet gears with a through bore of diameter 8.3.
-    Part "ring": ring gear with outer radius r_ring+1.25*M+RIM and six through holes of diameter 3.4 on radius r_ring+1.25*M+RIM/2 at angles 30, 90, 150, ... degrees.
+    Part "ring": ring gear with outer radius r_ring+1.25*MOD+RIM and six through holes of diameter 3.4 on radius r_ring+1.25*MOD+RIM/2 at angles 30, 90, 150, ... degrees.
     Part "carrier": disc of radius r_sun+r_planet+8 for WIDTH+0.5<=z<=WIDTH+6.5; three pins of diameter 8 on the planet axes from z=1 to z=WIDTH+0.5; output shaft of diameter 18 from z=WIDTH+6.5 to z=WIDTH+30 with a flat that removes x>=7 for z>=WIDTH+12.""")
-def _pl(P): m = P["M"]; return m * P["ZS"] / 2, m * P["ZP"] / 2, m * (P["ZS"] + 2 * P["ZP"]) / 2, np.cos(np.radians(P["ALPHA"]))
-def _spur(P, x, y, z, Z, ph): r = P["M"] * Z / 2; q = np.hypot(x, y); return (z >= 0) & (z <= P["WIDTH"]) & ((q <= r - 1.25 * P["M"]) | ((q <= r + P["M"]) & (np.abs(wrap(np.arctan2(y, x) - ph, 2 * pi / Z)) <= tooth(q, r, r * _pl(P)[3], Z, P["BL"]))))
+def _pl(P): m = P["MOD"]; return m * P["ZS"] / 2, m * P["ZP"] / 2, m * (P["ZS"] + 2 * P["ZP"]) / 2, np.cos(np.radians(P["ALPHA"]))
+def _spur(P, x, y, z, Z, ph): r = P["MOD"] * Z / 2; q = np.hypot(x, y); return (z >= 0) & (z <= P["WIDTH"]) & ((q <= r - 1.25 * P["MOD"]) | ((q <= r + P["MOD"]) & (np.abs(wrap(np.arctan2(y, x) - ph, 2 * pi / Z)) <= tooth(q, r, r * _pl(P)[3], Z, P["BL"]))))
 @part("planetary", "sun", lambda P: ((-21, -21, -21), (21, 21, 13)), lambda P: [box(_pl(P)[0], 0, 6, 5, 8, 11), box(0, _pl(P)[0], 6, 8, 5, 11), box(0, 0, -14, 9, 9, 13)])
 def _(P, X): x, y, z = X.T; from tasks import hexa; return (_spur(P, x, y, z, P["ZS"], 0) | (cyl(x, y, 7) & (z >= -20) & (z <= P["WIDTH"]))) & ~(hexa(x, y, 6) & (z <= -8))
 def _mk(i):
@@ -97,7 +97,7 @@ def _mk(i):
 for i in range(3): _mk(i)
 @part("planetary", "ring", lambda P: ((-_pl(P)[2] - 9, -_pl(P)[2] - 9, -1), (_pl(P)[2] + 9, _pl(P)[2] + 9, 13)), lambda P: [box(_pl(P)[2] * np.cos(t), _pl(P)[2] * np.sin(t), 6, 7, 7, 11) for t in (0, 2 * pi / 3, 1.)] + [box((_pl(P)[2] + 4.9) * np.cos(pi / 6), (_pl(P)[2] + 4.9) * np.sin(pi / 6), 6, 5, 5, 11)])
 def _(P, X):
-    x, y, z = X.T; r = _pl(P)[2]; Z = P["ZS"] + 2 * P["ZP"]; q = np.hypot(x, y); m = P["M"]; sp = (q <= r + 1.25 * m) & (np.abs(wrap(np.arctan2(y, x), 2 * pi / Z)) <= tooth(q, r, r * _pl(P)[3], Z, -P["BL"]))
+    x, y, z = X.T; r = _pl(P)[2]; Z = P["ZS"] + 2 * P["ZP"]; q = np.hypot(x, y); m = P["MOD"]; sp = (q <= r + 1.25 * m) & (np.abs(wrap(np.arctan2(y, x), 2 * pi / Z)) <= tooth(q, r, r * _pl(P)[3], Z, -P["BL"]))
     s = (z >= 0) & (z <= P["WIDTH"]) & (q >= r - m) & (q <= r + 1.25 * m + P["RIM"]) & ~sp; R = r + 1.25 * m + P["RIM"] / 2
     for t in pi / 6 + pi / 3 * np.arange(6): s &= ~cyl(x, y, 1.7, R * np.cos(t), R * np.sin(t))
     return s

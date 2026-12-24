@@ -2,11 +2,23 @@
 
 A controlled comparison of CadQuery, build123d, FreeCAD, SolidCraft, OpenSCAD and xyzcadrs/fuzzyometry for CAD programs written by language models.
 
-**Status: preliminary.** One repetition of 18 simple and 9 demanding parts is complete. More repetitions and three assemblies (helical gearbox, planetary stage, cycloidal drive) are running.
+**Status: complete.** 972 programs: 18 simple parts (one repetition), 9 demanding parts and 3 assemblies (three repetitions each), six tools, three models.
+
+| Edit-robust (%) | Simple | Demanding | Assemblies | Single parts, strict tolerance* |
+|---|---|---|---|---|
+| CadQuery | 89 | 83 | 93 | 84 |
+| build123d | 87 | 81 | 96 | 83 |
+| FreeCAD | 87 | 81 | 96 | 85 |
+| SolidCraft | 85 | 88 | 74 | 84 |
+| OpenSCAD | 98 | 91 | 96 | 92 |
+| xyzcadrs | 100 | 100 | 100 | 80 |
+
+*Correct before the edit, limits about twice as strict. The differences come from few shapes; the task wording favours the implicit tool. Read the limitations in the paper.
 
 | Path | Content |
 |---|---|
-| `paper/ai-cad-paper-vorab.pdf` | preliminary paper |
+| `paper/ai-cad-paper.pdf` | the paper |
+| `paper/ai-cad-paper-vorab.pdf` | earlier preliminary version (one repetition, no assemblies) |
 | `gallery/` | pictures of the results: grey = target, blue = solved, orange = wrong |
 | `bench/PROTOCOL.md` | protocol with every later change and corrected error |
 | `bench/tasks*.py` | tasks with analytic ground truth |
