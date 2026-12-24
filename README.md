@@ -13,6 +13,8 @@ A controlled comparison of CadQuery, build123d, FreeCAD, SolidCraft, OpenSCAD an
 | OpenSCAD | 98 | 91 | 96 | 92 |
 | xyzcadrs | 100 | 100 | 100 | 80 |
 
+A small local model (Qwen2.5-Coder 3B, 36 further programs, one attempt each) solved none of six simple parts with any tool.
+
 *Correct before the edit, limits about twice as strict. The differences come from few shapes; the task wording favours the implicit tool. Read the limitations in the paper.
 
 | Path | Content |
